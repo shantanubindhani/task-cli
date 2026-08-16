@@ -1,0 +1,32 @@
+# Build output
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go build/test artifacts
+*.test
+*.out
+
+# Go workspace files (only relevant if you use multi-module workspaces)
+go.work
+go.work.sum
+
+# Local database (created at runtime under the user's home dir, not the repo,
+# but ignoring here too in case of accidental local testing inside the repo)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+
+# OS cruft
+Thumbs.db
+desktop.ini
+.DS_Store
