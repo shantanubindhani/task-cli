@@ -265,6 +265,12 @@ Deleting a task moves it into `archive` and removes it from `tasks` in a single 
 
 ## Testing
 
+Go unit tests cover the store layer and formatting helpers:
+
+```powershell
+go test ./...
+```
+
 `test-flow.ps1` runs a full end-to-end regression pass — reset, build, set up sample data, exercise every command (including edge cases like already-done guards, cascading completion/restore, and blocked deletes), then tear down.
 
 ```powershell
@@ -283,10 +289,25 @@ task-cli/
 ├── test-flow.ps1
 ├── cmd/
 │   └── task/
-│       └── main.go        # CLI entrypoint, command handlers, output formatting
+│       └── main.go        # thin entrypoint — delegates to internal/cli
 └── internal/
-    └── store/
-        └── store.go        # SQLite schema, queries, and all data-access logic
+    ├── cli/               # command dispatch, handlers, and output formatting
+    │   ├── cli.go         # Run(), command dispatch, help text
+    │   ├── add.go         # task <name>
+    │   ├── context.go     # set / main
+    │   ├── mod.go         # mod
+    │   ├── done.go        # done (+ confirmation prompt)
+    │   ├── restore.go     # restore
+    │   ├── del.go         # del
+    │   ├── view.go        # list / show
+    │   ├── report.go      # report
+    │   └── format.go      # task rendering, duration math, timestamp parsing
+    └── store/             # SQLite access layer
+        ├── store.go       # DB init + schema
+        ├── id.go          # task-id parsing (ParsedID)
+        ├── state.go       # current-context state
+        ├── tasks.go       # task CRUD, progress, and listing queries
+        └── archive.go     # soft-delete + reporting queries
 ```
 
 ---
