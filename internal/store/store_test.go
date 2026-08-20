@@ -250,3 +250,87 @@ func TestMostRecentTaskID(t *testing.T) {
 		t.Errorf("MostRecentTaskID = %+v, want main task 2", id)
 	}
 }
+
+func TestListTasksPending(t *testing.T) {
+	db := newTestDB(t)
+	now := "2026-08-16 10:00:00"
+	InsertMainTask(db, 1, "A", now)
+	InsertMainTask(db, 2, "B", now)
+	MarkDone(db, ParsedID{MainID: 1}, "2026-08-16 11:00:00")
+
+	tasks, total, err := ListTasks(db, ListOpts{Status: "pending"}, 1, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(tasks) != 1 {
+		t.Fatalf("total = %d, len = %d; want 1, 1", total, len(tasks))
+	}
+	if tasks[0].Name != "B" {
+		t.Errorf("task = %q, want 'B'", tasks[0].Name)
+	}
+}
+
+func TestListTasksAll(t *testing.T) {
+	db := newTestDB(t)
+	now := "2026-08-16 10:00:00"
+	InsertMainTask(db, 1, "A", now)
+	InsertMainTask(db, 2, "B", now)
+
+	tasks, total, err := ListTasks(db, ListOpts{}, 1, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 || len(tasks) != 2 {
+		t.Fatalf("total = %d, len = %d; want 2, 2", total, len(tasks))
+	}
+}
+
+func TestListTasksSubContext(t *testing.T) {
+	db := newTestDB(t)
+	now := "2026-08-16 10:00:00"
+	InsertMainTask(db, 1, "Main", now)
+	InsertSubTask(db, 1, 1, "Sub A", now)
+	InsertSubTask(db, 1, 2, "Sub B", now)
+	MarkDone(db, ParsedID{MainID: 1, SubID: 1, IsSub: true}, "2026-08-16 11:00:00")
+
+	mainID := 1
+	tasks, total, err := ListTasks(db, ListOpts{ParentID: &mainID}, 1, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 2 || len(tasks) != 2 {
+		t.Fatalf("total = %d, len = %d; want 2, 2", total, len(tasks))
+	}
+
+	tasks, total, err = ListTasks(db, ListOpts{ParentID: &mainID, Status: "done"}, 1, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 1 || len(tasks) != 1 || tasks[0].Name != "Sub A" {
+		t.Errorf("done sub filter: total = %d, len = %d, name = %q; want 1, 1, 'Sub A'", total, len(tasks), tasks[0].Name)
+	}
+}
+
+func TestListTasksPagination(t *testing.T) {
+	db := newTestDB(t)
+	now := "2026-08-16 10:00:00"
+	for i := 1; i <= 7; i++ {
+		InsertMainTask(db, i, fmt.Sprintf("Task %d", i), now)
+	}
+
+	tasks, total, err := ListTasks(db, ListOpts{}, 1, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 7 || len(tasks) != 3 {
+		t.Fatalf("page 1: total = %d, len = %d; want 7, 3", total, len(tasks))
+	}
+
+	tasks, total, err = ListTasks(db, ListOpts{}, 3, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total != 7 || len(tasks) != 1 {
+		t.Errorf("page 3: total = %d, len = %d; want 7, 1", total, len(tasks))
+	}
+}

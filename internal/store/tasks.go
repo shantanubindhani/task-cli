@@ -323,3 +323,43 @@ func TasksTreePage(db *sql.DB, page int, pageSize int) ([]TaskView, map[int][]Ta
 
 	return mains, subsByMain, total, nil
 }
+
+// ListOpts configures the filter for ListTasks.
+type ListOpts struct {
+	Status   string // "" = all, "pending", "done"
+	ParentID *int   // nil = main tasks, non-nil = subtasks of that parent
+}
+
+// ListTasks returns a flat, paginated slice of tasks matching the filter.
+func ListTasks(db *sql.DB, opts ListOpts, page, pageSize int) ([]TaskView, int, error) {
+	where := `sub_id IS NULL`
+	var args []interface{}
+
+	if opts.ParentID != nil {
+		where = `sub_id IS NOT NULL AND main_id = ?`
+		args = append(args, *opts.ParentID)
+	}
+
+	if opts.Status != "" {
+		where += ` AND status = ?`
+		args = append(args, opts.Status)
+	}
+
+	var total int
+	countRow := db.QueryRow(`SELECT COUNT(*) FROM tasks WHERE `+where, args...)
+	if err := countRow.Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * pageSize
+	dataQuery := `SELECT main_id, sub_id, name, status, created_at, updated_at, completed_at
+	              FROM tasks WHERE ` + where + ` ORDER BY created_at ASC, row_id ASC LIMIT ? OFFSET ?`
+
+	dataArgs := append(args, pageSize, offset)
+	tasks, err := scanTasks(db, dataQuery, dataArgs...)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	return tasks, total, nil
+}

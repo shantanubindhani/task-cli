@@ -143,6 +143,36 @@ Write-Host "=== TEST: list / pagination ===" -ForegroundColor Cyan
 $out = & $binary list
 Check "list shows page info footer" $out "Page 1 of"
 
+Write-Host "=== TEST: list context-aware headers ===" -ForegroundColor Cyan
+$out = & $binary list
+Check "list (root) shows pending header" $out "Current Pending Task List"
+
+& $binary set 1 | Out-Null
+$out = & $binary list
+Check "list (sub-context) shows subtasks header" $out "Subtasks of [1]"
+& $binary main | Out-Null
+
+Write-Host "=== TEST: list --all ===" -ForegroundColor Cyan
+$out = & $binary list --all
+Check "list --all shows all header" $out "All Tasks"
+Check "list --all shows page footer" $out "Page 1 of"
+
+Write-Host "=== TEST: list --done ===" -ForegroundColor Cyan
+$out = & $binary list --done
+Check "list --done shows completed header" $out "Completed Tasks"
+
+Write-Host "=== TEST: list --all --done together ===" -ForegroundColor Cyan
+$out = & $binary list --all --done
+Check "list --all --done shows all header (--all wins)" $out "All Tasks"
+
+Write-Host "=== TEST: list context-aware with flags ===" -ForegroundColor Cyan
+& $binary set 1 | Out-Null
+$out = & $binary list --all
+Check "list --all in sub-context shows subtasks header" $out "All Subtasks of [1]"
+$out = & $binary list --done
+Check "list --done in sub-context shows completed subtasks header" $out "Completed Subtasks of [1]"
+& $binary main | Out-Null
+
 Write-Host "=== TEST: show single task ===" -ForegroundColor Cyan
 $out = & $binary 1
 Check "show displays a main task with subtasks nested" $out "[1]"
@@ -176,6 +206,12 @@ Check "report rejects an unknown window keyword" $out "unknown window"
 
 $out = & $binary report week
 Check "report shows a page info footer" $out "Page 1 of"
+
+Write-Host "=== TEST: version ===" -ForegroundColor Cyan
+$out = & $binary -v
+Check "-v prints version" $out "task "
+$out = & $binary --version
+Check "--version prints version" $out "task "
 
 Write-Host "=== TEST: help ===" -ForegroundColor Cyan
 $out = & $binary help

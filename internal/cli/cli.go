@@ -25,6 +25,11 @@ func Run(args []string) {
 		return
 	}
 
+	if command == "-v" || command == "--version" {
+		fmt.Printf("task %s\n", Version)
+		return
+	}
+
 	db, err := store.InitDB()
 	if err != nil {
 		die("failed to init db", err)
@@ -123,11 +128,17 @@ VIEWING TASKS
                              with last-modified and completion dates.
                              Example: task 1
 
-  task list [page]           List all active main tasks (with subtasks
-                             nested), in creation order, 5 main tasks per
-                             page. Defaults to page 1.
+  task list [--all|--done] [page]
+                             List tasks in a table, 5 per page.
+                             Default: pending tasks only.
+                             Flags:
+                               --all   show all tasks (pending + done)
+                               --done  show only completed tasks
+                             Context-aware: when a main task is set via
+                             'task set', lists its subtasks instead.
                              Example: task list
-                             Example: task list 2
+                             Example: task list --all
+                             Example: task list --done 2
 
 REPORTS
   task report <window> [page]  Show completed tasks (and how long each took)
@@ -138,6 +149,9 @@ REPORTS
                                 Paginated, 10 per page.
                                 Example: task report week
                                 Example: task report month 2
+
+VERSION
+  task -v, --version         Show the current version.
 
 HELP
   task help, -h, --help       Show this message.

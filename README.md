@@ -14,6 +14,7 @@ Nothing gets permanently deleted — completed and removed tasks are archived, s
 - **Safe completion/restore** — completing a main task with open subtasks asks for confirmation; restoring a subtask automatically reopens its parent if needed
 - **Soft deletes** — deleted tasks are archived, not erased, preserving history for reporting
 - **Built-in reports** — see what you completed in the last day/week/month/quarter/half-year/year, with how long each task took
+- **Tabular listings** — context-aware `list` with flags for pending/all/done, dynamically aligned columns
 - **Paginated listings** for both `list` and `report`
 - Local storage via SQLite, no server, no account, no network calls
 
@@ -73,17 +74,19 @@ works from anywhere.
 ## Quick start
 
 ```powershell
-task add Launch website          # [1] : task 'Launch website' added
-task set 1                       # current: [1] : 'Launch website'
-task add Write copy              # [1.1]: task 'Write copy' added to 'Launch website'
-task add Design homepage         # [1.2]: task 'Design homepage' added to 'Launch website'
-task main                        # current: main
+task -v                            # task 0.2.0
+task add Launch website            # [1] : task 'Launch website' added
+task set 1                         # current: [1] : 'Launch website'
+task add Write copy                # [1.1]: task 'Write copy' added to 'Launch website'
+task add Design homepage           # [1.2]: task 'Design homepage' added to 'Launch website'
+task main                          # current: main
 
-task list                        # see everything, nested, paginated
-task done 1.1                    # complete a subtask
-task done 1                      # complete the main task (prompts if subtasks are still open)
+task list                          # pending tasks in a table
+task list --all                    # all tasks (pending + done)
+task done 1.1                      # complete a subtask
+task done 1                        # complete the main task (prompts if subtasks are still open)
 
-task report week                 # what did I finish this week?
+task report week                   # what did I finish this week?
 ```
 
 ---
@@ -188,26 +191,47 @@ task del
 
 ```
 task <id>
-task list [page]
+task list [--all|--done] [page]
 ```
 
 `task <id>` shows a single task; if it's a main task, its subtasks are shown nested underneath, each with a last-modified timestamp and a completed date range if applicable.
 
-`task list` shows all active main tasks (with subtasks nested), 5 per page, in creation order.
+`task list` shows pending tasks in a table, 5 per page. The view is context-aware — when a main task is set, it lists that task's subtasks instead. Flags:
+
+| Flag | Effect |
+|------|--------|
+| *(none)* | Show pending tasks only |
+| `--all` | Show all tasks (pending + done) |
+| `--done` | Show completed tasks only |
 
 ```powershell
-task 1
-# [1] Relaunch website (done)
-#     last modified: 2026-08-16 16:12:03
-#     completed: 2026-08-16 16:10:37 -> 2026-08-16 16:12:03
-#   [1.1] Write copy (done)
-#       last modified: 2026-08-16 16:11:00
-#   [1.2] Design homepage (pending)
-#       last modified: 2026-08-16 16:09:12
+task list
+# Current Pending Task List
+#
+#  ID  TASK              PROGRESS  STARTED
+#   1  Launch website      1/2     2026-08-16
+#   2  Plan vacation       -       2026-08-17
+#
+# Page 1 of 1 (2 task(s) total)
 
-task list 2
-# ...
-# Page 2 of 3 (12 main task(s) total)
+task list --all
+# All Tasks
+#
+#  ID  TASK              PROGRESS  STARTED        STATUS
+#   1  Launch website      2/2     2026-08-16     done (2d 1h)
+#   2  Plan vacation       -       2026-08-17     pending
+#
+# Page 1 of 1 (2 task(s) total)
+
+task set 1
+task list
+# Subtasks of [1] Launch website
+#
+# ID  TASK                STARTED
+# 1.1  Write copy           2026-08-16
+# 1.2  Design homepage      2026-08-16
+#
+# Page 1 of 1 (2 task(s) total)
 ```
 
 ### Reports
@@ -237,6 +261,15 @@ task --help
 ```
 
 Prints the full command reference in-terminal.
+
+### Version
+
+```
+task -v
+task --version
+```
+
+Prints the current version number.
 
 ---
 

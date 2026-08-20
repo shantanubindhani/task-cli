@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"task-cli/internal/store"
@@ -75,4 +76,102 @@ func printTask(t store.TaskView, indent string) {
 	if t.Status == "done" && t.CompletedAt.Valid {
 		fmt.Printf("%s    completed: %s -> %s\n", indent, t.CreatedAt, t.CompletedAt.String)
 	}
+}
+
+const dateLayout = "2006-01-02"
+
+// formatDateOnly extracts the date portion from a full timestamp string.
+func formatDateOnly(ts string) string {
+	t, err := parseTimestamp(ts)
+	if err != nil {
+		return ts
+	}
+	return t.Format(dateLayout)
+}
+
+// tableCol describes a single column in a task table.
+type tableCol struct {
+	Header    string
+	AlignRight bool
+}
+
+// tableRow is one row of values in column order.
+type tableRow []string
+
+// printTaskTable renders a padded, aligned table with a header, rows, and
+// a pagination footer.
+func printTaskTable(rows []tableRow, cols []tableCol, total, page, pageSize int) {
+	if len(rows) == 0 {
+		return
+	}
+
+	// Compute column widths (header vs content).
+	widths := make([]int, len(cols))
+	for i, col := range cols {
+		widths[i] = len(col.Header)
+	}
+	for _, row := range rows {
+		for i, val := range row {
+			if len(val) > widths[i] {
+				widths[i] = len(val)
+			}
+		}
+	}
+
+	// Print header.
+	for i, col := range cols {
+		if i > 0 {
+			fmt.Print("  ")
+		}
+		fmt.Printf("%-*s", widths[i], col.Header)
+	}
+	fmt.Println()
+
+	// Print rows.
+	for _, row := range rows {
+		for i, val := range row {
+			if i > 0 {
+				fmt.Print("  ")
+			}
+			if cols[i].AlignRight {
+				fmt.Printf("%*s", widths[i], val)
+			} else {
+				fmt.Printf("%-*s", widths[i], val)
+			}
+		}
+		fmt.Println()
+	}
+
+	// Print pagination footer.
+	if pageSize > 0 {
+		totalPages := (total + pageSize - 1) / pageSize
+		fmt.Printf("\nPage %d of %d (%d task(s) total)\n", page, totalPages, total)
+	}
+}
+
+// taskDisplayID returns the display id for a task view, e.g. "1" or "1.2".
+func taskDisplayID(t store.TaskView) string {
+	if t.IsSub {
+		return fmt.Sprintf("%d.%d", t.MainID, t.SubID)
+	}
+	return fmt.Sprintf("%d", t.MainID)
+}
+
+// truncate cuts a string to maxLen, appending "…" if it was longer.
+func truncate(s string, maxLen int) string {
+	if len(s) <= maxLen {
+		return s
+	}
+	return s[:maxLen-1] + "…"
+}
+
+// joinNonEmpty joins non-empty strings with a separator.
+func joinNonEmpty(parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, " ")
 }
